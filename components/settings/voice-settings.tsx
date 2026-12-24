@@ -765,15 +765,23 @@ export function VoiceSettings() {
                                             <div className={styles.fishInfo}>
                                                 <label className="flex flex-col gap-1">
                                                     <span className="menu-label">语音模型</span>
-                                                    <select aria-label="Fish Audio 语音模型" className="ui-select" value={FISH_AUDIO_MODELS.includes(config.model || "") ? config.model : ""} onChange={e => updateConfig(config.id, { model: e.target.value })}>
-                                                        <option value="" disabled>请选择模型</option>
-                                                        {FISH_AUDIO_MODELS.map(model => <option key={model} value={model}>{model} · {model === FISH_AUDIO_FREE_MODEL ? "免费" : "付费"}</option>)}
-                                                    </select>
+                                                    {manualModelIds[config.id] || (config.model && !FISH_AUDIO_MODELS.includes(config.model)) ? (
+                                                        <div className="flex gap-2">
+                                                            <Input aria-label="Fish Audio 手动模型 ID" type="text" value={config.model || ""} onChange={e => updateConfig(config.id, { model: e.target.value })} placeholder="手动输入模型 ID，如 s3-pro-free" className="flex-1" />
+                                                            <button type="button" onClick={() => setManualModelIds(prev => ({ ...prev, [config.id]: false }))} className="ui-icon-btn" aria-label="返回模型下拉选择" title="返回模型下拉选择"><List size={20} /></button>
+                                                        </div>
+                                                    ) : (
+                                                        <select aria-label="Fish Audio 语音模型" className="ui-select" value={FISH_AUDIO_MODELS.includes(config.model || "") ? config.model : ""} onChange={e => { if (e.target.value === "__manual__") { setManualModelIds(prev => ({ ...prev, [config.id]: true })); return; } updateConfig(config.id, { model: e.target.value }); }}>
+                                                            <option value="" disabled>请选择模型</option>
+                                                            {FISH_AUDIO_MODELS.map(model => <option key={model} value={model}>{model} · {model === FISH_AUDIO_FREE_MODEL ? "免费" : "付费"}</option>)}
+                                                            <option value="__manual__">手动输入...</option>
+                                                        </select>
+                                                    )}
                                                 </label>
                                                 <span className="menu-desc">只请求你选择的模型；失败不自动切换，也不自动重试。</span>
-                                                {config.model === FISH_AUDIO_FREE_MODEL ? <span className="menu-desc">当前免费期至 2026 年 11 月 30 日，期满停止免费模型请求，等待政策核实。</span>
-                                                    : FISH_AUDIO_MODELS.includes(config.model || "") ? <span className="menu-desc">已选择付费模型，试听、聊天语音与通话合成按 Fish Audio 账户价格计费。</span>
-                                                    : <Alert variant="danger">此配置的模型为空或无法识别，请重新选择；不会自动使用默认模型。</Alert>}
+                                                {config.model === FISH_AUDIO_FREE_MODEL ? <span className="menu-desc">免费模型 s3-pro-free，不扣费。</span>
+                                                    : config.model?.trim() ? <span className="menu-desc">手动/付费模型按 Fish Audio 账户价格计费；填 s3-pro-free 为免费。</span>
+                                                    : <Alert variant="danger">此配置的模型为空，请选择或手动输入；不会自动使用默认模型。</Alert>}
                                                 <span className="menu-desc">在 Fish Audio 获取 API Key，打开所选音色详情并复制音色 ID。支持已有音色；本页不上传或创建克隆。</span>
                                                 <span className="menu-desc">免费模型受公平使用限制，请求可能用于模型改进。通话识别沿用原配置。</span>
                                             </div>

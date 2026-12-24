@@ -5,7 +5,7 @@ import { fishAudioVoiceInstruction } from "./voice-guides/fish-audio";
 const expressiveModels = new Set(["eleven_v3", "eleven_v4", "eleven_v4_turbo"]);
 export const VOICE_EXPRESSION_GUIDANCE_ENABLED = true;
 export function supportsVoiceExpression(provider: string, model: string | undefined): boolean {
-    return provider === "FishAudio" ? ["s2.1-pro-free", "s2.1-pro", "s2-pro", "drama-3"].includes(model || "") : provider === "ElevenLabs" && expressiveModels.has(model?.trim() || "");
+    return provider === "FishAudio" ? ["s3-pro-free", "s3-pro", "s2.1-pro", "s2-pro"].includes(model || "") : provider === "ElevenLabs" && expressiveModels.has(model?.trim() || "");
 }
 export function voiceExpressionInstruction(characterIds: string[], call = false): string {
     if (!VOICE_EXPRESSION_GUIDANCE_ENABLED) return "";

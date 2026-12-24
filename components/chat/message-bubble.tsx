@@ -2786,6 +2786,7 @@ export function VoiceMessageBubble({ msg, characterId, onUpdate, defaultTranslat
     const [synthesizing, setSynthesizing] = useState(false);
     const [synthFailed, setSynthFailed] = useState(false);
     const audioRef = useRef<HTMLAudioElement | null>(null);
+    const primedRef = useRef<HTMLAudioElement | null>(null);
     const mountedRef = useRef(true);
     useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
     const transcript = msg.mediaData?.label ?? "";
@@ -2802,7 +2803,9 @@ export function VoiceMessageBubble({ msg, characterId, onUpdate, defaultTranslat
         // 必须用 <audio> 元素:iOS 静音拨键会掐掉 Web Audio 的输出(表现为全线
         // 无声),媒体元素不受影响。元素属于宿主页面,锁屏媒体卡片指向站点本身,
         // 点了只会回到 App;播完清 src 让卡片立即撤下。
-        const audio = new Audio(src);
+        const audio = primedRef.current || new Audio();
+        primedRef.current = null;
+        audio.src = src;
         audioRef.current = audio;
         setPlaying(true);
         const finalize = () => {
@@ -2843,6 +2846,14 @@ export function VoiceMessageBubble({ msg, characterId, onUpdate, defaultTranslat
             if (msg.mediaUrl) playSrc(msg.mediaUrl);
             return;
         }
+        // iOS: unlock playback inside the tap gesture; synthesis finishes later,
+        // outside the gesture, and a fresh Audio().play() would be rejected.
+        try {
+            const primed = new Audio("data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAABhgC7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7//////////////////////////////////////////////////////////////////8AAAAATGF2YzU4LjEzAAAAAAAAAAAAAAAAJAAAAAAAAAAAAYYoRwmHAAAAAAD/+1DEAAAHpAosYAAAACkEAAAEAAf9kQEAADwAAAAQAAABUAAAAAB+1DEAAAHpAosYAAAACkEAAAEAAf9kQEAADwAAAAQAAABUAAAAA");
+            primed.muted = true;
+            primed.play().then(() => { primed.pause(); primed.muted = false; }).catch(() => {});
+            primedRef.current = primed;
+        } catch { /* ignore */ }
         setSynthesizing(true);
         setSynthFailed(false);
         synthesizeVoiceForMessage(msg.id, characterId, speechText)
